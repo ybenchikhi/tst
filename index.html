@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hot_path — C++ interview drills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0D13;
+    --surface:#11151F;
+    --surface-2:#161B27;
+    --border:#222A39;
+    --border-bright:#303B52;
+    --text:#E4E8F1;
+    --text-dim:#8A93A8;
+    --text-faint:#576074;
+    --accent:#5EE6D0;
+    --accent-deep:#1E5C57;
+    --correct:#86E08A;
+    --correct-bg:rgba(134,224,138,0.09);
+    --wrong:#FF7C87;
+    --wrong-bg:rgba(255,124,135,0.09);
+    --amber:#F0B860;
+    /* code colors */
+    --c-cm:#5A6478;
+    --c-kw:#C792EA;
+    --c-ty:#5EE6D0;
+    --c-st:#F0B860;
+    --c-nm:#F78C6C;
+    --c-pp:#82AAFF;
+    --c-fn:#82AAFF;
+    --c-op:#9AA3B6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;line-height:1.5;
+    background-image:radial-gradient(circle at 18% -10%, rgba(94,230,208,0.06), transparent 42%),
+                     radial-gradient(circle at 95% 0%, rgba(130,170,255,0.05), transparent 38%);
+    background-attachment:fixed;}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 22px 96px}
+  .mono{font-family:'IBM Plex Mono',monospace}
+
+  /* ---------- HERO ---------- */
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.16em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:14px;opacity:.9}
+  h1.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(46px,11vw,82px);
+    line-height:.92;letter-spacing:-.02em;color:var(--text)}
+  h1.brand .cur{color:var(--accent);font-weight:400;animation:blink 1.15s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .lede{margin-top:18px;font-size:16.5px;color:var(--text-dim);max-width:54ch}
+  .lede b{color:var(--text);font-weight:600}
+  .meta{margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--text-faint);
+    display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+  .meta .dot{width:4px;height:4px;border-radius:50%;background:var(--text-faint);display:inline-block}
+  .chips{margin-top:26px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-dim);
+    border:1px solid var(--border);border-radius:999px;padding:5px 11px;background:var(--surface)}
+  .chip span{color:var(--accent)}
+
+  .rule{height:1px;background:linear-gradient(90deg,var(--border-bright),transparent);margin:38px 0 24px}
+
+  .sect-label{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--text-faint);margin-bottom:16px}
+
+  /* ---------- SUITE CARDS ---------- */
+  .suites{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{position:relative;text-align:left;background:var(--surface);border:1px solid var(--border);
+    border-radius:13px;padding:18px 18px 16px;cursor:pointer;transition:border-color .18s,transform .18s,background .18s;
+    display:flex;flex-direction:column;gap:9px;font-family:inherit;color:inherit;overflow:hidden}
+  .card:hover{border-color:var(--border-bright);background:var(--surface-2);transform:translateY(-2px)}
+  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card .num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--accent);letter-spacing:.05em}
+  .card .name{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:19px;letter-spacing:-.01em;line-height:1.12}
+  .card .desc{font-size:13.5px;color:var(--text-dim);line-height:1.42}
+  .card .foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card .topics{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);line-height:1.5}
+  .card .count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);
+    border:1px solid var(--border);border-radius:6px;padding:3px 7px;white-space:nowrap;flex-shrink:0}
+  .card.wide{grid-column:1 / -1;flex-direction:row;align-items:center;gap:18px;padding:16px 18px;
+    background:linear-gradient(100deg,var(--surface),var(--surface-2))}
+  .card.wide .arrow{margin-left:auto;font-family:'IBM Plex Mono',monospace;color:var(--accent);font-size:18px;flex-shrink:0}
+  .card.wide .name{font-size:17px}
+  .card.wide .desc{font-size:13px}
+
+  .home-foot{margin-top:30px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);line-height:1.7}
+  .home-foot kbd{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;
+    padding:1px 6px;color:var(--text-dim);font-size:11px}
+  .src{color:var(--text-dim)}
+
+  /* ---------- QUIZ ---------- */
+  .topbar{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:14px}
+  .topbar .loc{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text-dim)}
+  .topbar .loc b{color:var(--accent);font-weight:500}
+  .topbar .stats{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--text-dim);
+    display:flex;gap:14px;align-items:baseline}
+  .topbar .stats .acc{color:var(--text)}
+  .topbar .stats .timer{color:var(--text-faint)}
+
+  /* signature tape */
+  .tape{display:flex;gap:3px;margin-bottom:26px;height:26px;align-items:flex-end}
+  .seg{flex:1;min-width:2px;height:9px;background:var(--surface-2);border-radius:2px;
+    transition:height .25s ease, background .25s ease;border:1px solid transparent}
+  .seg.ok{background:var(--correct);height:20px}
+  .seg.bad{background:var(--wrong);height:13px}
+  .seg.current{border-color:var(--accent);height:26px;background:var(--accent-deep)}
+
+  .qhead{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);
+    letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .qtext{font-size:19px;font-weight:500;line-height:1.4;letter-spacing:-.005em;margin-bottom:16px}
+  .qtext code{font-family:'IBM Plex Mono',monospace;font-size:.86em;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--accent)}
+
+  /* code block */
+  .codewrap{background:var(--surface);border:1px solid var(--border);border-radius:11px;
+    margin-bottom:20px;overflow:hidden}
+  .codebar{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--border);
+    background:var(--surface-2)}
+  .codebar .dots{display:flex;gap:5px}
+  .codebar .dots i{width:9px;height:9px;border-radius:50%;background:#2C3548;display:block}
+  .codebar .label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);margin-left:4px}
+  pre.code{margin:0;padding:15px 16px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;line-height:1.62;color:var(--text);tab-size:4}
+  pre.code .cm{color:var(--c-cm);font-style:italic}
+  pre.code .kw{color:var(--c-kw)}
+  pre.code .ty{color:var(--c-ty)}
+  pre.code .st{color:var(--c-st)}
+  pre.code .nm{color:var(--c-nm)}
+  pre.code .pp{color:var(--c-pp)}
+  pre.code .fn{color:var(--c-fn)}
+  pre.code .op{color:var(--c-op)}
+
+  /* options */
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;
+    cursor:pointer;font-family:inherit;color:var(--text);font-size:15px;line-height:1.45;
+    transition:border-color .15s,background .15s,transform .12s,opacity .2s}
+  .opt:hover{border-color:var(--border-bright);background:var(--surface-2)}
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt .key{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-dim);
+    border:1px solid var(--border);border-radius:5px;min-width:22px;height:22px;display:flex;
+    align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+  .opt .otext code{font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--accent);
+    background:rgba(94,230,208,0.08);border-radius:4px;padding:0 4px}
+  .opts.locked .opt{cursor:default}
+  .opt.correct{border-color:var(--correct);background:var(--correct-bg)}
+  .opt.correct .key{border-color:var(--correct);color:var(--correct);background:var(--correct-bg)}
+  .opt.wrong{border-color:var(--wrong);background:var(--wrong-bg)}
+  .opt.wrong .key{border-color:var(--wrong);color:var(--wrong);background:var(--wrong-bg)}
+  .opt.dim{opacity:.42}
+  .opt .mark{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;flex-shrink:0;align-self:center}
+  .opt.correct .mark{color:var(--correct)}
+  .opt.wrong .mark{color:var(--wrong)}
+
+  /* explanation */
+  .explain{margin-top:18px;border-left:2px solid var(--accent);background:var(--surface);
+    border-radius:0 10px 10px 0;padding:14px 16px;overflow:hidden}
+  .explain .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:7px}
+  .explain .body{font-size:14.5px;color:var(--text-dim);line-height:1.55}
+  .explain .body code{font-family:'IBM Plex Mono',monospace;font-size:.86em;color:var(--text);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+  .explain .body b{color:var(--text);font-weight:600}
+
+  .qfoot{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .btn{font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:9px;padding:11px 18px;
+    cursor:pointer;border:1px solid var(--border-bright);background:var(--surface-2);color:var(--text);
+    transition:background .15s,border-color .15s,transform .12s}
+  .btn:hover{background:var(--surface);border-color:var(--accent);transform:translateY(-1px)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{background:var(--accent);color:#06231F;border-color:var(--accent);font-weight:600}
+  .btn.primary:hover{background:#7df0dd;color:#06231F}
+  .btn.ghost{background:transparent;border-color:var(--border)}
+  .btn-hint{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint)}
+  .quit{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);background:none;
+    border:none;cursor:pointer;padding:4px 0}
+  .quit:hover{color:var(--text-dim)}
+
+  /* ---------- RESULTS ---------- */
+  .res-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--text-faint);margin-bottom:18px}
+  .res-acc{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(58px,16vw,104px);
+    line-height:.9;letter-spacing:-.03em;color:var(--accent)}
+  .res-acc .pct{font-size:.42em;color:var(--text-dim);margin-left:6px}
+  .res-sub{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--text-dim);margin-top:10px}
+  .verdict{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:22px;margin-top:22px;
+    letter-spacing:-.01em;color:var(--text)}
+  .res-grid{display:flex;gap:24px;margin-top:24px;flex-wrap:wrap}
+  .stat{font-family:'IBM Plex Mono',monospace}
+  .stat .v{font-size:24px;color:var(--text);font-weight:500}
+  .stat .l{font-size:11px;color:var(--text-faint);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+  .res-actions{margin-top:34px;display:flex;flex-wrap:wrap;gap:10px}
+
+  /* ---------- REVIEW ---------- */
+  .rev-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:18px;margin-bottom:14px}
+  .rev-q{font-size:16px;font-weight:500;line-height:1.4;margin-bottom:8px}
+  .rev-q code{font-family:'IBM Plex Mono',monospace;font-size:.85em;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--accent)}
+  .rev-ans{font-family:'IBM Plex Mono',monospace;font-size:13px;margin:6px 0;display:flex;gap:8px;align-items:baseline}
+  .rev-ans .lbl{flex-shrink:0;color:var(--text-faint)}
+  .rev-ans.you .txt{color:var(--wrong)}
+  .rev-ans.cor .txt{color:var(--correct)}
+  .rev-ans .txt code{color:inherit;background:var(--surface-2);border-radius:3px;padding:0 4px}
+  .rev-exp{font-size:13.5px;color:var(--text-dim);line-height:1.5;margin-top:8px;
+    border-top:1px solid var(--border);padding-top:10px}
+  .rev-exp code{font-family:'IBM Plex Mono',monospace;font-size:.86em;color:var(--text);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+  .rev-exp b{color:var(--text)}
+
+  .fade{animation:fade .32s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .grow{animation:grow .3s ease}
+  @keyframes grow{from{opacity:0;max-height:0}to{opacity:1;max-height:400px}}
+
+  @media (max-width:560px){
+    .suites{grid-template-columns:1fr}
+    .card.wide{flex-direction:column;align-items:flex-start}
+    .card.wide .arrow{margin-left:0}
+    .wrap{padding:24px 16px 80px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+  /* ---- segmented nav ---- */
+  .nav{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--border);
+    border-radius:12px;padding:4px;margin:26px 0 22px}
+  .navtab{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text-dim);background:none;
+    border:none;border-radius:8px;padding:9px 18px;cursor:pointer;transition:color .15s,background .15s,box-shadow .15s}
+  .navtab:hover{color:var(--text)}
+  .navtab.on{background:var(--surface-2);color:var(--accent);box-shadow:inset 0 0 0 1px var(--border-bright)}
+  .navtab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .section{margin-top:2px}
+
+  /* ---- roadmap ---- */
+  .tracks{display:flex;flex-direction:column;gap:11px}
+  details.track{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden}
+  details.track[open]{border-color:var(--border-bright)}
+  details.track>summary{list-style:none;cursor:pointer;padding:17px 18px;display:flex;align-items:center;
+    gap:12px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:18px;letter-spacing:-.01em;color:var(--text)}
+  details.track>summary::-webkit-details-marker{display:none}
+  details.track>summary::before{content:'▸';color:var(--accent);font-size:13px;transition:transform .2s;flex-shrink:0}
+  details.track[open]>summary::before{transform:rotate(90deg)}
+  summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .tk-meta{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);font-weight:400}
+  .tk-inner{padding:0 18px 20px;border-top:1px solid var(--border)}
+  .tk-blurb{font-size:14.5px;color:var(--text-dim);line-height:1.55;margin:15px 0 18px;max-width:64ch}
+  .steps{display:flex;flex-direction:column;gap:15px}
+  .step{display:flex;gap:14px}
+  .step-n{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--accent);border:1px solid var(--border-bright);
+    border-radius:7px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .step-title{font-weight:600;font-size:15px;margin-bottom:3px;color:var(--text)}
+  .step-detail{font-size:13.5px;color:var(--text-dim);line-height:1.5}
+  .step-detail code{font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--accent);
+    background:rgba(94,230,208,0.07);border-radius:4px;padding:0 4px}
+  .links{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  a.link{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-dim);text-decoration:none;
+    border:1px solid var(--border);border-radius:7px;padding:5px 10px;background:var(--bg);
+    transition:color .15s,border-color .15s,background .15s}
+  a.link:hover{color:var(--accent);border-color:var(--accent-deep);background:var(--surface-2)}
+  .ready{margin-top:20px;font-size:13.5px;color:var(--text-dim);line-height:1.55;border-top:1px solid var(--border);padding-top:15px}
+  .ready code{font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--text);background:var(--surface-2);
+    border:1px solid var(--border);border-radius:4px;padding:0 4px}
+  .ready-tag{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--correct);border:1px solid var(--correct);border-radius:5px;padding:2px 7px;margin-right:8px;white-space:nowrap}
+  .drillbtn{margin-top:16px;color:var(--accent);border-color:var(--accent-deep);background:var(--surface-2)}
+  .drillbtn:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+  /* ---- code lab ---- */
+  .probs{display:flex;flex-direction:column;gap:13px}
+  .prob{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px}
+  .prob-top{display:flex;gap:13px;align-items:flex-start;margin-bottom:12px}
+  .prob-n{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--bg);background:var(--accent);border-radius:7px;
+    width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:600}
+  .prob-title{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:18px;letter-spacing:-.01em;margin-bottom:7px;color:var(--text)}
+  .prob-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-dim);border:1px solid var(--border);border-radius:999px;padding:3px 9px}
+  .diff{font-family:'IBM Plex Mono',monospace;font-size:10.5px;border-radius:999px;padding:3px 9px;text-transform:uppercase;letter-spacing:.06em}
+  .diff.easy{color:var(--correct);border:1px solid var(--correct)}
+  .diff.med{color:var(--amber);border:1px solid var(--amber)}
+  .diff.hard{color:var(--wrong);border:1px solid var(--wrong)}
+  .prob-stmt{font-size:14.5px;color:var(--text);line-height:1.55;margin-bottom:6px}
+  .prob-stmt code{font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--accent);
+    background:rgba(94,230,208,0.07);border-radius:4px;padding:0 4px}
+  details.reveal{border-top:1px solid var(--border);padding-top:11px;margin-top:11px}
+  details.reveal>summary{list-style:none;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+    color:var(--accent);display:flex;align-items:center;gap:8px}
+  details.reveal>summary::-webkit-details-marker{display:none}
+  details.reveal>summary::before{content:'+';font-size:14px;width:13px;text-align:center;transition:transform .2s}
+  details.reveal[open]>summary::before{content:'−'}
+  .reveal-in{margin-top:12px;animation:fade .25s ease}
+  .reveal-in .step-detail,.reveal-in p{font-size:13.5px;color:var(--text-dim);line-height:1.55}
+  .prob-note{font-size:13px;color:var(--text-dim);line-height:1.55;margin-top:12px;border-left:2px solid var(--border-bright);padding-left:12px}
+  .prob-note code{font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--text);background:var(--surface-2);
+    border:1px solid var(--border);border-radius:4px;padding:0 4px}
+
+  @media (max-width:560px){
+    .nav{display:flex;width:100%}
+    .navtab{flex:1;text-align:center;padding:9px 6px}
+    details.track>summary,.prob-title{font-size:16.5px}
+  }
+  /* ---- persistent record ---- */
+  .card .rec{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--amber);
+    border:1px solid rgba(240,184,96,0.34);border-radius:6px;padding:3px 8px;align-self:flex-start;margin-top:2px}
+  .card.wide .rec{display:inline-block;margin-top:9px}
+  .record{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 18px;margin-bottom:22px}
+  .rec-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .rec-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);letter-spacing:.02em}
+  .rec-reset{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);background:none;
+    border:1px solid var(--border);border-radius:7px;padding:4px 11px;cursor:pointer;transition:color .15s,border-color .15s}
+  .rec-reset:hover{color:var(--wrong);border-color:var(--wrong)}
+  .rec-reset:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .rec-life{font-size:14px;color:var(--text-dim);display:flex;align-items:center;flex-wrap:wrap}
+  .rec-life b{color:var(--text);font-weight:600}
+  .mastery{display:flex;flex-direction:column;gap:7px;margin-top:15px;padding-top:14px;border-top:1px solid var(--border)}
+  .mrow{display:flex;align-items:center;gap:11px}
+  .mlab{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-dim);width:92px;flex-shrink:0}
+  .mbar{flex:1;height:6px;background:var(--bg);border:1px solid var(--border);border-radius:999px;overflow:hidden}
+  .mfill{display:block;height:100%;border-radius:999px}
+  .mfill.ok{background:var(--correct)}
+  .mfill.mid{background:var(--amber)}
+  .mfill.low{background:var(--wrong)}
+  .mpct{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text);width:34px;text-align:right;flex-shrink:0}
+  @media (max-width:560px){
+    .mlab{width:74px;font-size:10.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+"use strict";
+
+/* ============================== DATA ============================== */
+const DATA = [
+/* ---------- POINTERS & MEMORY ---------- */
+{cat:"pointers", q:"What does this print?",
+ code:`int x = 10;\nint* p = &x;\nint** pp = &p;\n**pp = 20;\nstd::cout << x;`,
+ options:["10","20","the address of x","undefined behavior"], answer:1,
+ explain:"`pp` points to `p`, which points to `x`. `**pp` dereferences twice to reach `x` itself, so the assignment writes <b>20</b> straight into `x`."},
+
+{cat:"pointers", q:"What happens at the marked line?",
+ code:`std::unique_ptr<int> a = std::make_unique<int>(5);\nstd::unique_ptr<int> b = a;   // <-- here`,
+ options:["b points to a copy of the int","Compile error — unique_ptr is non-copyable","a becomes nullptr; ownership moves to b","Runtime error at execution"], answer:1,
+ explain:"`unique_ptr` models <b>unique</b> ownership, so its copy constructor is deleted — this is a compile error. You must transfer ownership explicitly with `std::move(a)`, after which `a` becomes null."},
+
+{cat:"pointers", q:"What is the output?",
+ code:`auto sp = std::make_shared<int>(42);\nauto sp2 = sp;\nstd::weak_ptr<int> wp = sp;\nstd::cout << sp.use_count();`,
+ options:["1","2","3","0"], answer:1,
+ explain:"`use_count()` counts only the strong owners. `sp` and `sp2` are the two `shared_ptr`s, so it prints <b>2</b>. A `weak_ptr` observes without owning, so it never bumps the strong count."},
+
+{cat:"pointers", q:"A function returns the address of a local, and the caller dereferences it. What is the result?",
+ code:`int* makePtr() {\n    int local = 42;\n    return &local;   // local dies here\n}\n// caller:  int* p = makePtr();  std::cout << *p;`,
+ options:["Prints 42 reliably","Undefined behavior — the local is destroyed on return","Compile error","Always prints 0"], answer:1,
+ explain:"`local` lives on the stack and is destroyed when `makePtr` returns, so `p` is dangling. Dereferencing it is <b>undefined behavior</b> — it may appear to work, then fail when that stack slot is reused."},
+
+{cat:"pointers", q:"Which statement is true about these two declarations?",
+ code:`const int* p;        // (1)\nint* const q = &x;   // (2)`,
+ options:["(1) the pointer is const; (2) the pointee is const","(1) the pointee is const; (2) the pointer is const","Both make the pointer and pointee const","They mean the same thing"], answer:1,
+ explain:"Read right-to-left around the `*`. In <b>(1)</b> `const int*` is a pointer to const — you can repoint it but not change `*p`. In <b>(2)</b> `int* const` is a const pointer — you can change `*q` but not repoint it."},
+
+{cat:"pointers", q:"What does this print?",
+ code:`int arr[] = {10, 20, 30, 40};\nint* p = arr;\nstd::cout << *(p + 2);`,
+ options:["20","30","an address","10"], answer:1,
+ explain:"`arr` decays to a pointer to its first element. Pointer arithmetic scales by element size, so `p + 2` points at `arr[2]` and `*(p+2)` is <b>30</b>."},
+
+{cat:"pointers", q:"You call plain delete on memory that was allocated with new[]. This is:",
+ options:["Fine — they're equivalent","Undefined behavior","A compile error","Defined, but leaks the array"], answer:1,
+ explain:"Array `new[]` and scalar `delete` are mismatched — that's <b>undefined behavior</b>. `new` pairs with `delete`, and `new[]` pairs with `delete[]` (which runs the right number of destructors)."},
+
+{cat:"pointers", q:"Two objects each hold a shared_ptr to the other and nothing else references them. What happens when they go out of scope?",
+ options:["Nothing — a GC collects them","A memory leak — the reference counts never reach zero","An immediate crash","A compile error"], answer:1,
+ explain:"Each object keeps the other's strong count at 1, so neither ever drops to zero — a classic <b>reference cycle leak</b>. Break it by making one direction a `weak_ptr`."},
+
+{cat:"pointers", q:"Why prefer nullptr over NULL or 0 for a null pointer?",
+ options:["nullptr is faster at runtime","It has type std::nullptr_t and avoids ambiguity in overload resolution","NULL doesn't compile in C++","There is no real difference"], answer:1,
+ explain:"`NULL` is typically just `0`, an `int`. Given overloads `f(int)` and `f(char*)`, `f(NULL)` calls `f(int)` — surprising. `nullptr` has its own type `std::nullptr_t` that converts to any pointer but not to `int`, so it resolves correctly."},
+
+{cat:"pointers", q:"What is the main advantage of std::make_unique<T>(args) over std::unique_ptr<T>(new T(args))?",
+ options:["It's the only legal way to build a unique_ptr","Exception safety, plus no raw new in your code","It's slower but clearer","It lets the unique_ptr be copied"], answer:1,
+ explain:"In a call like `f(unique_ptr<T>(new T), g())`, the compiler may run `new T` then `g()` — if `g()` throws, the raw pointer leaks. `make_unique` wraps the allocation atomically and keeps `new` out of your code. <b>Exception safety</b> is the win."},
+
+{cat:"pointers", q:"What does this print?",
+ code:`std::unique_ptr<int> a = std::make_unique<int>(7);\nstd::unique_ptr<int> b = std::move(a);\nstd::cout << (a == nullptr);`,
+ options:["0","1","undefined behavior","compile error"], answer:1,
+ explain:"`std::move` casts `a` to an rvalue so the move constructor runs, transferring ownership to `b` and leaving `a` <b>null</b>. `a == nullptr` is `true`, which prints as `1`. Note: it is well-defined to inspect a moved-from `unique_ptr`."},
+
+{cat:"pointers", q:"An array int arr[10] is passed to void f(int arr[]). Inside f, what does sizeof(arr) give?",
+ options:["40 — ten ints","The size of a pointer (e.g. 8)","10","A compile error"], answer:1,
+ explain:"A function never receives an array by value — the parameter <b>decays</b> to `int*`. So `sizeof(arr)` is the pointer size, not the array's. This is why APIs must pass the length separately (or take a `std::span`/container)."},
+
+{cat:"pointers", q:"For std::unique_ptr<int> p = std::make_unique<int>(5);, where does the int holding 5 live?",
+ options:["On the stack","On the heap; the unique_ptr object itself is on the stack","In static storage","In a register"], answer:1,
+ explain:"`make_unique` heap-allocates the `int`. The `unique_ptr` <i>handle</i> is a stack object that owns that heap memory and frees it via RAII when it leaves scope — stack-managed lifetime over a heap resource."},
+
+{cat:"pointers", q:"What does this print?",
+ code:`int x = 5;\nint& r = x;\nr = 10;\nstd::cout << x;`,
+ options:["5","10","an address","compile error"], answer:1,
+ explain:"A reference is an alias, not a separate object. `r` <i>is</i> `x`, so `r = 10` writes through to `x`, which prints <b>10</b>. Unlike a pointer, `r` can't be rebound and is never null."},
+
+/* ---------- TEMPLATES ---------- */
+{cat:"templates", q:"What happens with this call?",
+ code:`template <typename T>\nT max(T a, T b) { return a > b ? a : b; }\n\n// max(3, 5.0);`,
+ options:["Returns 5.0","Compile error — T can't be deduced as both int and double","Returns 5","Returns 3"], answer:1,
+ explain:"Deduction sees `T = int` from `3` and `T = double` from `5.0` — a conflict, so it's <b>ill-formed</b>. Fixes: call `max<double>(3, 5.0)`, or give the template two type parameters."},
+
+{cat:"templates", q:"What type does CTAD deduce here (C++17)?",
+ code:`std::pair p{1, 2.5};`,
+ options:["std::pair<int, int>","std::pair<int, double>","Error — you must specify the types","std::pair<double, double>"], answer:1,
+ explain:"Class Template Argument Deduction infers the parameters from the initializers: `1` gives `int`, `2.5` gives `double`, so `p` is <b>std::pair&lt;int, double&gt;</b>. CTAD only kicks in when you write no angle brackets at all."},
+
+{cat:"templates", q:"Is this valid, and what is N?",
+ code:`template <int N>\nstruct Array { int data[N]; };\n\nArray<5> a;`,
+ options:["Invalid — N must name a type","Valid — N is a non-type template parameter (a compile-time constant)","Valid only in C++20","Valid, but N is sized at runtime"], answer:1,
+ explain:"`N` is a <b>non-type template parameter</b>: a value, not a type, fixed at compile time. `Array<5>` bakes a 5-element buffer into the type — different `N` values are entirely different types. `std::array` works exactly this way."},
+
+{cat:"templates", q:"What is the output?",
+ code:`template <typename T>\nconst char* type() { return "generic"; }\n\ntemplate <>\nconst char* type<int>() { return "int"; }\n\n// std::cout << type<int>() << type<double>();`,
+ options:["genericgeneric","intgeneric","intint","compile error"], answer:1,
+ explain:"`type<int>()` picks the explicit specialization and returns `\"int\"`. `type<double>()` has no specialization, so it falls back to the primary template and returns `\"generic\"` — giving <b>intgeneric</b>."},
+
+{cat:"templates", q:"What is the type of y?",
+ code:`int x = 5;\ndecltype(x) y = 10;`,
+ options:["int","auto","decltype","compile error"], answer:0,
+ explain:"`decltype(x)` yields the declared type of the entity `x`, which is <b>int</b>. (Subtle rule: `decltype((x))` with extra parens would give `int&`, because a parenthesized name is an lvalue expression.)"},
+
+{cat:"templates", q:"What is the output?",
+ code:`template <typename... Args>\nauto count(Args... args) {\n    return sizeof...(args);\n}\n\n// count(1, 'a', 3.0);`,
+ options:["1","3","the total size in bytes","compile error"], answer:1,
+ explain:"`sizeof...(args)` returns the <b>number of arguments</b> in the parameter pack — here three. Don't confuse it with `sizeof`, which would give a byte count of a single object."},
+
+{cat:"templates", q:"What does std::forward<T>(arg) do inside a function template?",
+ options:["Always casts arg to an rvalue","Preserves the value category (lvalue vs rvalue) of a forwarding-reference argument","Makes a copy of arg","Adds const to arg"], answer:1,
+ explain:"`std::forward` is conditional: when `T` deduced an lvalue it forwards an lvalue, when it deduced an rvalue it forwards an rvalue. That's how a wrapper passes arguments on <b>without changing their category</b> — the basis of perfect forwarding."},
+
+{cat:"templates", q:"In template<typename T> void f(T&& x), what is T&&?",
+ options:["Always an rvalue reference","A forwarding reference — binds to both lvalues and rvalues via reference collapsing","A const reference","Invalid syntax"], answer:1,
+ explain:"`T&&` on a <i>deduced</i> template parameter is a <b>forwarding (universal) reference</b>. Pass an lvalue and `T` deduces `U&`, collapsing `U& &&` to `U&`; pass an rvalue and you get `U&&`. (On a concrete type like `int&&` it's just an rvalue reference.)"},
+
+{cat:"templates", q:"Why do template definitions usually have to live in headers?",
+ options:["For faster runtime performance","The compiler needs the full definition to instantiate the template for each type at the point of use","Templates are forbidden in .cpp files","To avoid name mangling"], answer:1,
+ explain:"A template is a recipe — code is generated only when instantiated for a concrete type. Each translation unit that uses it needs the <b>full definition visible</b>, so it goes in a header. Putting it in a lone .cpp typically yields linker errors for missing instantiations."},
+
+{cat:"templates", q:"What does SFINAE stand for and mean?",
+ options:["Any error in a template halts compilation","Substitution Failure Is Not An Error — a bad substitution drops that overload instead of being a hard error","Templates can never produce errors","It's a runtime dispatch mechanism"], answer:1,
+ explain:"<b>Substitution Failure Is Not An Error.</b> When substituting deduced types into a candidate's signature fails, that candidate is quietly removed from the overload set rather than failing the build — the mechanism behind `enable_if` and much compile-time dispatch."},
+
+{cat:"templates", q:"What happens with f(3.5) here?",
+ code:`template <typename T>\nstd::enable_if_t<std::is_integral_v<T>, T>\nf(T x) { return x * 2; }\n\n// f(3.5);`,
+ options:["Returns 7.0","Compile error — no viable overload (double isn't integral)","Returns 7","Returns 3.5"], answer:1,
+ explain:"`double` fails `is_integral`, so `enable_if_t` has no `type` and the substitution fails. Via SFINAE the only candidate is removed, leaving <b>no viable function</b> — a compile error. The guard restricts `f` to integer types by design."},
+
+{cat:"templates", q:"What is the return type of add(1, 2.5)?",
+ code:`template <typename T, typename U>\nauto add(T a, U b) { return a + b; }\n\n// add(1, 2.5);`,
+ options:["int","double","auto","compile error"], answer:1,
+ explain:"`auto` deduces the return type from the expression `a + b`. The usual arithmetic conversions promote `int + double` to <b>double</b>, so `add` returns `double` (value `3.5`)."},
+
+{cat:"templates", q:"When are the member functions of a class template instantiated?",
+ options:["All at once, when the class type is first used","Lazily — each member is instantiated only when it is actually called","Never — they're abstract","Only at link time"], answer:1,
+ explain:"Members of a class template are <b>instantiated on demand</b>. An unused member can even contain code that wouldn't compile for the given type, and the program still builds — as long as you never call it for that type."},
+
+/* ---------- CONCURRENCY ---------- */
+{cat:"concurrency", q:"A std::thread goes out of scope without join() or detach() being called. What happens?",
+ code:`std::thread t([]{ /* work */ });\n// t's destructor runs while still joinable`,
+ options:["The thread silently finishes","std::terminate is called","Deadlock","Compile error"], answer:1,
+ explain:"Destroying a still-<i>joinable</i> thread calls `std::terminate` and kills the process. You must decide an outcome: `join()` to wait, or `detach()` to release it. (RAII wrappers like `std::jthread` join automatically.)"},
+
+{cat:"concurrency", q:"Two threads each run a loop doing counter++ on a plain int, with no synchronization. This is:",
+ code:`int counter = 0;\n// thread A and thread B both:  for (...) counter++;`,
+ options:["Fine — ++ is atomic","A data race, and therefore undefined behavior","Always correct, just slower","A compile error"], answer:1,
+ explain:"`counter++` is read-modify-write — three steps that can interleave. Concurrent access with at least one writer and no synchronization is a <b>data race = undefined behavior</b>, not merely a lost-update bug."},
+
+{cat:"concurrency", q:"You change the shared counter to std::atomic<int> and keep using counter++. Now:",
+ options:["It's still a data race","It's well-defined — each increment is atomic","It's slower and incorrect","You still need a mutex around it"], answer:1,
+ explain:"`std::atomic<int>::operator++` performs the read-modify-write as one indivisible operation, so concurrent increments are <b>well-defined</b> and no count is lost — no mutex needed for this single operation."},
+
+{cat:"concurrency", q:"What does std::lock_guard<std::mutex> give you?",
+ options:["Manual lock() and unlock() calls","RAII locking — locks on construction, unlocks on destruction at scope exit","A recursive mutex","Lock-free synchronization"], answer:1,
+ explain:"`lock_guard` is <b>RAII</b> over a mutex: it locks in its constructor and unlocks in its destructor when the scope ends — including on early return or exception. That's why you almost never call `mutex::unlock()` by hand."},
+
+{cat:"concurrency", q:"Thread 1 locks A then B; Thread 2 locks B then A. What's the risk?",
+ options:["No issue","Deadlock from circular wait","A data race","Livelock only"], answer:1,
+ explain:"Each thread can hold one mutex while waiting for the other — a circular wait, i.e. <b>deadlock</b>. Avoid it with a consistent global lock order, or take both at once with `std::scoped_lock(A, B)`."},
+
+{cat:"concurrency", q:"How does std::scoped_lock(m1, m2) (C++17) help over locking two mutexes by hand?",
+ options:["It's simply faster than lock_guard","It locks multiple mutexes together using a deadlock-avoidance algorithm","It allows recursive locking","It skips RAII to be lighter"], answer:1,
+ explain:"`scoped_lock` acquires all the mutexes with an all-or-nothing strategy (equivalent to `std::lock`), so two threads taking the same set <b>can't deadlock</b> on lock order — then it releases them via RAII."},
+
+{cat:"concurrency", q:"Why write cv.wait(lock, [&]{ return ready; }) instead of cv.wait(lock)?",
+ options:["It's just shorter","To re-check the predicate in a loop, guarding against spurious and lost wakeups","To avoid needing a mutex","The compiler requires the predicate form"], answer:1,
+ explain:"A condition variable can wake <i>spuriously</i>, and a notify sent before you waited would be missed. The predicate overload loops — re-acquiring the lock and re-testing `ready` — so you only proceed when the condition truly holds."},
+
+{cat:"concurrency", q:"What does counter.fetch_add(1, std::memory_order_relaxed) guarantee?",
+ options:["Full sequential consistency","Atomicity of the increment, but no ordering relative to other memory operations","Acquire-release synchronization","Nothing — it's still a data race"], answer:1,
+ explain:"`relaxed` guarantees only that the RMW itself is <b>atomic</b>; it imposes no happens-before ordering on surrounding loads/stores. It's ideal for an independent counter where you just need the final tally to be correct."},
+
+{cat:"concurrency", q:"A store tagged memory_order_release is read by a load tagged memory_order_acquire on the same atomic. What's guaranteed?",
+ options:["Nothing","The acquiring thread sees all writes sequenced before the release store (synchronizes-with)","A single total order across every atomic in the program","Only that the atomic's own value is current"], answer:1,
+ explain:"Release/acquire on the same variable forms a <b>synchronizes-with</b> edge: everything the writer did before the release store becomes visible to the reader after the acquire load. It's cheaper than `seq_cst` because it orders only that pair, not all atomics globally."},
+
+{cat:"concurrency", q:"What is the default memory order for std::atomic operations?",
+ options:["memory_order_relaxed","memory_order_seq_cst","memory_order_acquire","memory_order_release"], answer:1,
+ explain:"The default is <b>memory_order_seq_cst</b> — sequential consistency. It gives a single total order of all seq_cst operations that every thread agrees on: the easiest to reason about, and the most expensive (often a full fence on multicore)."},
+
+{cat:"concurrency", q:"You lock a non-recursive std::mutex, then lock it again on the same thread before unlocking. This is:",
+ options:["Fine","Undefined behavior / deadlock","Always throws an exception","Returns false and continues"], answer:1,
+ explain:"Re-locking a `std::mutex` you already hold is <b>undefined behavior</b> (in practice, self-deadlock). If a design genuinely needs re-entrant locking, use `std::recursive_mutex` — but usually that's a sign to restructure."},
+
+{cat:"concurrency", q:"What is false sharing?",
+ options:["Two threads deliberately sharing one variable","Independent variables used by different threads landing on the same cache line, causing coherence ping-pong","Sharing a pointer that turns out to be invalid","Two threads using separate caches"], answer:1,
+ explain:"When unrelated data sits on one 64-byte <b>cache line</b>, a write by one core invalidates the line for the other even though the variables are logically independent — silently destroying scaling. Fix with padding/alignment (`alignas(64)`, `hardware_destructive_interference_size`)."},
+
+{cat:"concurrency", q:"What does this print?",
+ code:`auto fut = std::async(std::launch::async, []{ return 42; });\nstd::cout << fut.get();`,
+ options:["0","42","Blocks forever","Compile error"], answer:1,
+ explain:"`std::async` runs the lambda and returns a `std::future`. `fut.get()` <b>blocks until the result is ready</b>, then returns it — here <b>42</b>. (Calling `get()` a second time on the same future is undefined.)"},
+
+{cat:"concurrency", q:"compare_exchange_weak(expected, desired) on an atomic is the primitive behind:",
+ options:["Mutexes only","Lock-free algorithms — swap to desired if the current value equals expected","Deadlock detection","Purely sequential code"], answer:1,
+ explain:"<b>Compare-and-swap</b> atomically checks current == expected and, if so, stores desired; otherwise it loads the actual value back into `expected`. Wrapped in a retry loop it's the foundation of <b>lock-free</b> stacks, queues, and counters. The `_weak` form may fail spuriously but is cheaper in a loop."},
+
+{cat:"concurrency", q:"For inter-thread synchronization in standard C++, the volatile keyword is:",
+ options:["The correct tool for the job","Not sufficient — it gives neither atomicity nor ordering; use std::atomic","Faster than atomic and equally safe","Required alongside std::atomic"], answer:1,
+ explain:"`volatile` only stops the compiler from optimizing away accesses (meant for memory-mapped I/O). It provides <b>no atomicity and no cross-thread ordering</b>, so concurrent volatile access is still a data race. For threading, reach for `std::atomic`."},
+
+/* ---------- INTERVIEW GOTCHAS ---------- */
+{cat:"gotchas", q:"You delete a derived object through a base-class pointer, but the base destructor is not virtual. This is:",
+ code:`Base* p = new Derived();\ndelete p;   // Base::~Base is non-virtual`,
+ options:["Fine","Undefined behavior — the derived destructor isn't called","A leak, but defined behavior","A compile error"], answer:1,
+ explain:"Without a <b>virtual destructor</b>, `delete p` statically calls only `~Base`, never `~Derived` — undefined behavior, and any resources the derived part owns leak. Any class meant to be deleted through a base pointer needs a virtual destructor."},
+
+{cat:"gotchas", q:"What's the problem with this loop?",
+ code:`std::vector<int> v = {1, 2, 3};\nfor (auto it = v.begin(); it != v.end(); ++it)\n    if (*it == 2) v.push_back(99);`,
+ options:["It's safe","Undefined behavior — push_back can reallocate and invalidate it","Guaranteed infinite loop","Compile error"], answer:1,
+ explain:"A `push_back` that grows past capacity <b>reallocates</b> the buffer, invalidating every existing iterator, pointer, and reference — including `it` and the `end()` you're comparing against. Mutating a container while iterating it like this is undefined behavior."},
+
+{cat:"gotchas", q:"Your class owns a resource and you've written a custom destructor. The Rule of Five says you should also consider:",
+ options:["Nothing else","The copy constructor, copy assignment, move constructor, and move assignment","Only the copy constructor","Only operator=="], answer:1,
+ explain:"If a class needs a custom destructor it almost certainly manages a resource, so the compiler-generated <i>shallow</i> copy/move operations are wrong (double-free, etc.). The <b>Rule of Five</b>: define (or `=delete`/`=default`) all five together. The Rule of Zero — wrap the resource so you need none — is even better."},
+
+{cat:"gotchas", q:"What actually happens here?",
+ code:`const std::string s = "hi";\nstd::string s2 = std::move(s);`,
+ options:["s is moved-from and emptied","It copies — you can't move out of a const object","Compile error","Undefined behavior"], answer:1,
+ explain:"`std::move(s)` produces a `const std::string&&`. The move constructor takes a non-const `string&&` and can't bind to it, so overload resolution falls back to the <b>copy</b> constructor (which takes `const string&`). `s` is untouched — `const` silently defeats the move."},
+
+{cat:"gotchas", q:"Signed integer overflow in C++ is:",
+ options:["Defined to wrap around","Undefined behavior","Always trapped at runtime","Defined the same as unsigned (wraps)"], answer:1,
+ explain:"Signed overflow is <b>undefined behavior</b> — the compiler may assume it never happens and optimize accordingly, so results can be bizarre. <i>Unsigned</i> overflow, by contrast, is defined to wrap modulo 2ⁿ."},
+
+{cat:"gotchas", q:"With guaranteed copy elision (C++17), how many string objects are constructed?",
+ code:`std::string make() { return std::string("hello"); }\nstd::string s = make();`,
+ options:["Three (temporary, return value, s)","One — constructed directly into s","Two","Never just one"], answer:1,
+ explain:"Since C++17, initializing from a prvalue is <b>guaranteed copy elision</b>: the object is built directly in `s`, with no temporary and no move. Exactly <b>one</b> construction, and it works even for non-movable types."},
+
+{cat:"gotchas", q:"What does this assignment do?",
+ code:`struct Base { int b; };\nstruct Derived : Base { int d; };\n\nDerived der;\nBase base = der;`,
+ options:["base holds both b and d","Object slicing — only the Base part is copied; d is dropped","Compile error","base becomes a reference to der"], answer:1,
+ explain:"Copying a `Derived` into a `Base` <i>value</i> keeps only the base sub-object — `d` is <b>sliced off</b>. This is why polymorphic types are passed by reference or pointer (`Base&`, `Base*`), never by value."},
+
+{cat:"gotchas", q:"What is the lifetime of the temporary here?",
+ code:`const std::string& r = std::string("temp");`,
+ options:["It dangles immediately after the statement","Its lifetime is extended to match the reference r","Compile error","Always undefined behavior"], answer:1,
+ explain:"Binding a temporary to a `const&` (or an rvalue reference) <b>extends its lifetime</b> to that of the reference. So `r` stays valid for its whole scope. The trap: this does <i>not</i> apply when the reference is a function parameter or a class member — there it dangles."},
+
+{cat:"gotchas", q:"How does v.emplace_back(args) differ from v.push_back(T(args))?",
+ options:["No difference at all","It constructs the element in place from args, skipping a temporary plus a move/copy","It's slower","It only works for int"], answer:1,
+ explain:"`push_back(T(args))` builds a temporary `T` and then moves/copies it in. `emplace_back` forwards `args` straight to `T`'s constructor <b>inside</b> the container's storage — no intermediate object. Handy when the element is expensive to move or has no public copy/move."},
+
+/* ---------- NETWORKING ---------- */
+{cat:"networking", q:"Which statement about TCP and UDP is correct?",
+ options:["TCP is connectionless; UDP is connection-oriented","TCP gives ordered, reliable delivery; UDP does not","UDP guarantees ordering; TCP does not","Both guarantee reliable delivery"], answer:1,
+ explain:"<b>TCP</b> is connection-oriented and guarantees bytes arrive in order, retransmitting anything lost. <b>UDP</b> is fire-and-forget: no connection, no ordering, no retransmit — far less overhead, but you handle loss yourself."},
+
+{cat:"networking", q:"HFT market-data feeds are typically delivered over:",
+ options:["TCP unicast, for the lowest latency","UDP multicast — one send reaches every subscriber with no per-client retransmit","HTTP long-polling","TCP with Nagle's algorithm enabled"], answer:1,
+ explain:"Market data uses <b>UDP multicast</b>: the exchange sends once and the network fans it out to all subscribers, with no handshake or retransmit overhead. Order entry, where you can't afford to lose a message, runs over <b>TCP</b>."},
+
+{cat:"networking", q:"What does setting TCP_NODELAY on a socket do?",
+ options:["Enables Nagle's algorithm","Disables Nagle's algorithm — small writes are sent immediately instead of being coalesced","Increases throughput at the cost of latency","Nothing relevant to latency"], answer:1,
+ explain:"`TCP_NODELAY` <b>disables Nagle's algorithm</b>. Nagle holds small packets to batch them, which can add tens of milliseconds — death for a trading path. Turning it off ships each write right away. It's one of the first knobs any low-latency shop sets."},
+
+{cat:"networking", q:"What is the correct TCP three-way handshake?",
+ options:["SYN → ACK → SYN-ACK","SYN → SYN-ACK → ACK","ACK → SYN → SYN-ACK","SYN → FIN → ACK"], answer:1,
+ explain:"The client sends <b>SYN</b>, the server replies <b>SYN-ACK</b>, the client finishes with <b>ACK</b>. That round-trip establishes sequence numbers — and is also why a fresh TCP connection costs you a full RTT before any data flows."},
+
+{cat:"networking", q:"You call send() twice — \"ABC\" then \"DEF\". What can the peer's single recv() return?",
+ options:["Always exactly \"ABC\"","Possibly \"ABCDEF\", \"AB\", \"ABCD\", etc. — TCP doesn't preserve message boundaries","Always \"ABC\" then \"DEF\" as two reads","An error"], answer:1,
+ explain:"TCP is a <b>byte stream</b>, not a message stream: it preserves byte order but not your send boundaries. One `recv` may return any prefix of the buffered bytes. This is why you must <i>frame</i> messages yourself (length-prefix or delimiter) — a constant real-world bug."},
+
+{cat:"networking", q:"htons() and ntohl() exist because network byte order is:",
+ options:["Little-endian","Big-endian","Always identical to host order","Undefined"], answer:1,
+ explain:"Network byte order is <b>big-endian</b>. Since host machines may be little-endian, you must convert multi-byte integers with `htons`/`htonl` (host→network) and `ntohs`/`ntohl` (network→host) so both ends agree on the bytes."},
+
+{cat:"networking", q:"A blocking recv() on a socket with no data available will:",
+ options:["Return immediately with 0","Block (sleep) until data arrives or the connection closes","Return -1 with EAGAIN","Busy-spin the CPU"], answer:1,
+ explain:"A blocking socket <b>sleeps</b> until data is available or the peer closes. The contrast: a <i>non-blocking</i> socket returns immediately with -1 and `errno == EAGAIN`/`EWOULDBLOCK`, which is what you handle in an event loop."},
+
+{cat:"networking", q:"The main advantage of epoll over select for many connections is:",
+ options:["epoll is simpler to call","epoll scales O(1) with ready FDs instead of O(n) re-scanning every FD per call","select supports more file descriptors","There is no real difference"], answer:1,
+ explain:"`select` rescans the entire FD set on every call (and is capped at `FD_SETSIZE`). `epoll` registers interest once and returns only the FDs that are ready, scaling with activity rather than total connections — the standard Linux answer for high-connection-count servers."},
+
+{cat:"networking", q:"With edge-triggered (EPOLLET) epoll, you are notified:",
+ options:["Repeatedly as long as data remains readable","Only on the transition to readable — you must drain the socket fully or you'll miss data","Never","Exactly the same as level-triggered"], answer:1,
+ explain:"Edge-triggered fires <b>once per readiness change</b>. If you don't read until `recv` returns `EAGAIN`, the leftover bytes won't re-notify you and you stall. Level-triggered, by contrast, keeps notifying while data remains — simpler but chattier."},
+
+{cat:"networking", q:"A recv() call that returns 0 means:",
+ options:["An error occurred","The peer performed an orderly shutdown — the connection is closed (EOF)","No data right now; try again","The buffer was too small"], answer:1,
+ explain:"`recv` returning <b>0</b> is end-of-stream: the other side closed the connection cleanly. An <i>error</i> is -1 (check `errno`); 'no data right now' on a non-blocking socket is -1 with `EAGAIN`. Treating 0 as 'retry' is a classic infinite-loop bug."},
+
+{cat:"networking", q:"TCP's receive window (flow control) exists to protect:",
+ options:["The network from congestion","A slow receiver from being overwhelmed by a fast sender","Against packet corruption","The sender's own buffer"], answer:1,
+ explain:"<b>Flow control</b> (the receive window, rwnd) stops a fast sender from overrunning a slow <i>receiver</i>. Don't confuse it with <b>congestion control</b> (cwnd), which protects the <i>network</i> from being overloaded. Two different windows, two different problems."},
+
+{cat:"networking", q:"TCP and UDP operate at which layer of the model?",
+ options:["Application","Transport (layer 4)","Network (layer 3)","Data link (layer 2)"], answer:1,
+ explain:"TCP and UDP are <b>transport-layer</b> (layer 4) protocols, sitting on top of IP (the network layer, which handles addressing and routing). HTTP/DNS live above them at the application layer."},
+
+{cat:"networking", q:"Kernel-bypass tech like DPDK and Solarflare/OpenOnload cuts latency by:",
+ options:["Compressing packets","Letting the application talk to the NIC directly, skipping the kernel network stack and its syscall/copy overhead","Using a faster variant of TCP","Adding more buffering"], answer:1,
+ explain:"<b>Kernel bypass</b> maps the NIC into userspace so packets skip the kernel stack entirely — no per-packet system call, mode switch, or data copy. It removes microseconds of overhead and is standard in serious HFT systems."},
+
+{cat:"networking", q:"You send a UDP datagram larger than the path MTU. What happens?",
+ options:["It's dropped immediately","IP fragments it into multiple packets — and losing any one fragment loses the whole datagram","TCP transparently handles it","It's automatically compressed"], answer:1,
+ explain:"UDP has no segmentation of its own, so oversized datagrams rely on <b>IP fragmentation</b>. If any fragment is lost, the entire datagram is discarded — which is exactly why exchanges keep multicast market-data messages small enough to fit one packet."},
+
+{cat:"networking", q:"Why is UDP often preferred for market data despite being unreliable?",
+ options:["UDP is actually reliable in practice","No handshake or retransmit delay, plus multicast fan-out — and a retransmitted old quote is worthless anyway, so you'd rather get the next update","UDP guarantees lower bandwidth","TCP simply can't be fast"], answer:1,
+ explain:"In trading, <b>freshness beats completeness</b>: a quote that arrives late after a TCP retransmit is already stale and useless. UDP delivers the newest data with no retransmit/ordering delay, and multicast lets one send reach every subscriber. Gaps are handled by sequence numbers and a separate recovery channel."},
+
+/* ---------- OPERATING SYSTEMS ---------- */
+{cat:"os", q:"Threads within the same process share:",
+ options:["Nothing","The same address space — heap, globals, code; but each has its own stack and registers","The same stack","Completely separate address spaces"], answer:1,
+ explain:"Threads share one <b>address space</b> (heap, globals, open files), which is why communication between them is cheap — and why a data race is so easy. Each thread still gets its own <b>stack</b> and register set. Separate address spaces are what distinguish <i>processes</i>."},
+
+{cat:"os", q:"A context switch between threads is expensive mainly because:",
+ options:["It allocates memory","It saves/restores register state and can evict the CPU caches and TLB, costing many cycles","It always touches the disk","It's actually free"], answer:1,
+ explain:"Beyond saving and restoring registers, a context switch often <b>pollutes the caches and TLB</b> — the new thread's working set isn't warm, so the next instructions stall on memory. That indirect cost is why low-latency systems pin threads and avoid switching."},
+
+{cat:"os", q:"Pinning a thread to a specific core (CPU affinity) helps latency by:",
+ options:["Making the thread intrinsically run faster","Keeping its data warm in that core's cache and avoiding migration and scheduler jitter","Using more cores at once","Disabling the cache"], answer:1,
+ explain:"<b>CPU pinning</b> stops the scheduler from migrating the thread, so its working set stays hot in that core's L1/L2 and you avoid the cache-cold penalty of moving cores. Combined with isolating that core from other work, it removes a major source of latency jitter."},
+
+{cat:"os", q:"A page fault occurs when:",
+ options:["A program crashes","A program accesses a virtual page not currently mapped to physical RAM, trapping into the OS","The disk is full","Two threads conflict"], answer:1,
+ explain:"A <b>page fault</b> is a trap, not necessarily a bug: the accessed virtual page isn't backed by RAM right now, so the OS steps in to map it (allocate a frame, load from disk, or copy-on-write). A <i>major</i> fault that hits disk is enormously slow — hence pre-faulting/locking memory on hot paths."},
+
+{cat:"os", q:"The TLB (Translation Lookaside Buffer) caches:",
+ options:["Disk blocks","Recent virtual→physical address translations, to avoid a page-table walk on every access","Decoded instructions","Network routes"], answer:1,
+ explain:"Every memory access needs a virtual→physical translation. The <b>TLB</b> caches recent translations so the CPU usually skips the multi-level page-table walk. A TLB miss is costly, which is the whole motivation for huge pages."},
+
+{cat:"os", q:"Using huge pages (e.g. 2MB instead of 4KB) improves performance by:",
+ options:["Using less total RAM","Reducing TLB misses — one entry now covers far more memory, so fewer translations and page-table walks","Making pages writable faster","Disabling virtual memory"], answer:1,
+ explain:"A 2MB <b>huge page</b> is covered by a single TLB entry instead of 512 small ones, so a large working set causes far fewer TLB misses and page-table walks. For memory-heavy, latency-sensitive workloads that's a real, measurable win."},
+
+{cat:"os", q:"A spinlock is preferable to a blocking mutex when:",
+ options:["The critical section is very long","The wait is expected to be extremely short and you want to avoid the syscall and context switch of sleeping","You only have a single core","Essentially never"], answer:1,
+ explain:"A <b>spinlock</b> busy-waits, burning CPU but skipping the syscall/context-switch cost of putting a thread to sleep. That's a win only for <i>tiny</i> critical sections on a multicore box. Hold it long, or spin on one core, and you waste enormous cycles."},
+
+{cat:"os", q:"On a NUMA system, accessing memory attached to a remote socket is:",
+ options:["The same speed as local memory","Slower than local memory — so you pin threads and allocate their memory on the same node","Faster than local memory","Impossible"], answer:1,
+ explain:"NUMA = <b>Non-Uniform Memory Access</b>: each CPU socket has its own memory, and reaching another socket's memory crosses an interconnect and costs more. Low-latency systems pin a thread and its data to the <b>same NUMA node</b> to keep every access local."},
+
+{cat:"os", q:"After fork(), the child process's memory pages are:",
+ options:["Fully copied immediately","Shared copy-on-write — physically duplicated only when one side writes to a page","Separate from the start with no sharing","Read-only forever"], answer:1,
+ explain:"`fork` uses <b>copy-on-write</b>: parent and child initially share the same physical pages marked read-only, and a page is copied only when one of them writes it. That makes fork cheap, especially when the child immediately calls `exec`."},
+
+{cat:"os", q:"A system call (e.g. read/write) is more expensive than a normal function call because:",
+ options:["It allocates heap memory","It traps into the kernel — a mode switch with real overhead, which is why hot paths batch I/O or bypass the kernel","It always blocks","It's actually cheaper"], answer:1,
+ explain:"A <b>syscall</b> crosses the user/kernel boundary: a mode switch, argument validation, and a return — hundreds of cycles or more. That cost is why low-latency code batches I/O, uses `io_uring`, or bypasses the kernel network stack entirely."},
+
+{cat:"os", q:"Which is NOT one of the four Coffman conditions required for deadlock?",
+ options:["Mutual exclusion","Hold and wait","Held resources can be preempted","Circular wait"], answer:2,
+ explain:"The four conditions are mutual exclusion, hold-and-wait, <b>no preemption</b>, and circular wait — all must hold at once. So 'resources <i>can</i> be preempted' is the opposite of a deadlock condition; allowing preemption is actually one way to break a deadlock."},
+
+{cat:"os", q:"In a preemptive scheduler, a running thread can be:",
+ options:["Never interrupted","Interrupted by the OS — e.g. on a timer tick or a higher-priority wakeup — and switched out","Stopped only if it calls yield()","Run until it finishes"], answer:1,
+ explain:"A <b>preemptive</b> scheduler can forcibly suspend a running thread (typically on a timer interrupt or when something higher-priority becomes runnable) and give the core to another. This is also a source of latency jitter, which is why HFT isolates and pins cores."},
+
+{cat:"os", q:"Memory-mapping a file with mmap() lets you:",
+ options:["Only read the file, never write","Access file contents directly as memory, with the OS paging data in on demand — also used for fast shared-memory IPC","Compress the file","Lock the file exclusively"], answer:1,
+ explain:"`mmap` maps a file (or shared region) into your address space so you read/write it through <b>pointers</b>, with the OS faulting pages in as needed. A shared mapping between processes is a very low-latency IPC channel — no syscall per message after setup."},
+
+{cat:"os", q:"Modern CPUs move data between memory and cache in units of:",
+ options:["Single bytes","Cache lines — typically 64 bytes — which is why data layout and false sharing matter","Whole pages only","4-byte words"], answer:1,
+ explain:"Memory is transferred in <b>cache lines</b> (usually 64 bytes), not individual bytes. Touch one byte and the whole line is pulled in — so packing hot fields together helps, and letting two threads write different variables on the <i>same</i> line causes false sharing."},
+
+{cat:"os", q:"A futex (\"fast userspace mutex\") optimizes locking by:",
+ options:["Always entering the kernel to lock","Handling the uncontended case entirely in userspace with an atomic op, and only making a syscall when a thread must actually block","Disabling interrupts","Spinning forever"], answer:1,
+ explain:"A <b>futex</b> makes the common path cheap: an uncontended lock/unlock is just an atomic compare-and-swap in userspace, with <b>no syscall</b>. Only when there's contention and a thread must sleep does it trap into the kernel. This is why `std::mutex` is so cheap when uncontended on Linux."},
+];
+
+/* ============================== SUITES ============================== */
+const SUITES = [
+ {key:"pointers",    name:"Pointers & Memory", desc:"Ownership, lifetimes, smart pointers — and the bugs raw pointers invite.", topics:"raw · const · unique/shared/weak · dangling · RAII"},
+ {key:"templates",   name:"Templates",         desc:"Deduction, specialization, SFINAE, forwarding. Generic code, resolved per type.", topics:"CTAD · NTTP · variadics · enable_if · forwarding"},
+ {key:"concurrency", name:"Concurrency",       desc:"Threads, locks, atomics, the memory model. The Optiver core.", topics:"thread · mutex · atomic · memory_order · CV"},
+ {key:"networking",  name:"Networking",         desc:"Sockets, TCP vs UDP, the latency knobs. Market-data and order-entry plumbing.", topics:"TCP/UDP · sockets · epoll · NODELAY · multicast"},
+ {key:"os",          name:"Operating Systems", desc:"Processes, scheduling, virtual memory, the kernel boundary — where latency is won.", topics:"threads · scheduling · paging · NUMA · syscalls"},
+ {key:"gotchas",     name:"Interview Gotchas", desc:"The UB traps and subtle rules that separate hires from almost-hires.", topics:"slicing · RVO · rule of 5 · move-on-const"},
+];
+
+/* ============================== ROADMAPS ============================== */
+const ROADMAPS = [
+ {key:"pointers", title:"Pointers & Memory",
+  blurb:"Ownership is the whole game: who owns a resource, who may free it, and when it dies. Get that, and smart pointers stop being magic.",
+  steps:[
+   {n:1,title:"Raw pointers & references",detail:"Addresses and dereferencing, `nullptr`, pointer vs reference, and const-correctness — `const int*` (pointer to const) vs `int* const` (const pointer).",links:[{label:"Learn C++ 12.7 — Intro to pointers",url:"https://www.learncpp.com/cpp-tutorial/introduction-to-pointers/"}]},
+   {n:2,title:"Dynamic memory & lifetimes",detail:"`new`/`delete`, heap vs stack, dangling pointers, double-free, use-after-free — and why manual memory management is a bug magnet.",links:[{label:"Learn C++ 22.1 — Why smart pointers",url:"https://www.learncpp.com/cpp-tutorial/introduction-to-smart-pointers-move-semantics/"}]},
+   {n:3,title:"RAII & smart pointers",detail:"`unique_ptr` (sole ownership), `shared_ptr` (shared, ref-counted), `weak_ptr` (breaks cycles). Prefer `make_unique`/`make_shared`.",links:[{label:"Learn C++ 22.5 — unique_ptr",url:"https://www.learncpp.com/cpp-tutorial/stdunique_ptr/"},{label:"cppreference — <memory>",url:"https://en.cppreference.com/w/cpp/memory"}]},
+   {n:4,title:"Move semantics",detail:"Rvalue references, move vs copy, `std::move`, and why a moved-from object is valid but unspecified (not null by magic).",links:[{label:"cppreference — std::move",url:"https://en.cppreference.com/w/cpp/utility/move"}]}
+  ],
+  ready:"you can explain, without notes, why a `unique_ptr` can't be copied and exactly what `std::move` does to one."},
+
+ {key:"templates", title:"Templates",
+  blurb:"Templates are compile-time code generation. Learn how the compiler deduces types and picks overloads, and the advanced stuff follows.",
+  steps:[
+   {n:1,title:"Function & class templates",detail:"Type parameters, per-type instantiation, non-type parameters, and why template definitions have to live in headers.",links:[{label:"Learn C++ — Templates (ch. 11 & 13)",url:"https://www.learncpp.com/"}]},
+   {n:2,title:"Argument deduction & CTAD",detail:"How `T` is deduced from arguments, reference collapsing, forwarding references, and C++17 class template argument deduction.",links:[{label:"cppreference — Template argument deduction",url:"https://en.cppreference.com/cpp/language/template_argument_deduction"},{label:"Learn C++ 13.14 — CTAD",url:"https://www.learncpp.com/cpp-tutorial/class-template-argument-deduction-ctad-and-deduction-guides/"}]},
+   {n:3,title:"Specialization & SFINAE",detail:"Full and partial specialization, `enable_if`, type traits like `is_integral`, and 'substitution failure is not an error'.",links:[{label:"cppreference — SFINAE",url:"https://en.cppreference.com/cpp/language/sfinae"}]},
+   {n:4,title:"Variadics & perfect forwarding",detail:"Parameter packs, `sizeof...`, `std::forward`, and how `emplace`/`make_unique` forward an arbitrary argument list.",links:[{label:"cppreference — Parameter pack",url:"https://en.cppreference.com/cpp/language/parameter_pack"}]}
+  ],
+  ready:"you can write a variadic `make`-style factory that perfectly forwards its arguments to a constructor."},
+
+ {key:"concurrency", title:"Concurrency",
+  blurb:"The Optiver core. Threads are the easy part; the memory model is where the interview lives. Build up from mutexes to lock-free.",
+  steps:[
+   {n:1,title:"Threads & joining",detail:"`std::thread`, `join` vs `detach`, passing arguments, and why a still-joinable thread's destructor calls `terminate` (`std::jthread` auto-joins).",links:[{label:"cppreference — std::thread",url:"https://en.cppreference.com/w/cpp/thread/thread"}]},
+   {n:2,title:"Mutexes & RAII locking",detail:"`std::mutex`, `lock_guard`/`unique_lock`/`scoped_lock`, deadlock and lock ordering, and `condition_variable` with the predicate-loop pattern.",links:[{label:"cppreference — std::mutex",url:"https://en.cppreference.com/w/cpp/thread/mutex"},{label:"OSTEP — Locks & Condition Variables",url:"https://ostep.org/"}]},
+   {n:3,title:"Atomics & the memory model",detail:"`std::atomic`, read-modify-write, `compare_exchange`, and `memory_order`: relaxed vs acquire/release vs seq_cst. The single most-tested topic.",links:[{label:"cppreference — std::memory_order",url:"https://en.cppreference.com/cpp/atomic/memory_order"}]},
+   {n:4,title:"Lock-free thinking",detail:"Spin vs block, false sharing and cache-line padding (`alignas(64)`), and the SPSC ring buffer — then build it in the Code Lab.",links:[{label:"cppreference — std::atomic",url:"https://en.cppreference.com/w/cpp/atomic/atomic"}]}
+  ],
+  ready:"you can state what release/acquire guarantees and implement a correct SPSC queue with the right memory orders."},
+
+ {key:"networking", title:"Networking",
+  blurb:"Two protocols, one socket API, and a few latency knobs. In trading: UDP multicast for market data, TCP for orders.",
+  steps:[
+   {n:1,title:"Sockets & the syscall flow",detail:"`socket`/`bind`/`listen`/`accept`/`connect`/`send`/`recv`. In Unix, a socket is just a file descriptor you read and write.",links:[{label:"Beej §4 — System Calls or Bust",url:"https://beej.us/guide/bgnet/"}]},
+   {n:2,title:"TCP vs UDP & data handling",detail:"Reliable ordered stream vs fire-and-forget datagrams; network (big-endian) byte order via `htons`/`ntohl`; and why TCP has no message boundaries, so you must frame.",links:[{label:"Beej §3 — structs & Data Handling",url:"https://beej.us/guide/bgnet/"}]},
+   {n:3,title:"I/O multiplexing",detail:"Blocking vs non-blocking sockets, `select`/`poll`/`epoll`, and edge- vs level-triggered notification — how one thread serves thousands of connections.",links:[{label:"Beej §7 — Slightly Advanced",url:"https://beej.us/guide/bgnet/"},{label:"man 7 epoll",url:"https://man7.org/linux/man-pages/man7/epoll.7.html"}]},
+   {n:4,title:"Latency knobs (HFT)",detail:"`TCP_NODELAY` to disable Nagle, busy-polling, multicast fan-out, and kernel bypass (DPDK / OpenOnload) to skip the kernel stack entirely.",links:[{label:"man 7 tcp",url:"https://man7.org/linux/man-pages/man7/tcp.7.html"}]}
+  ],
+  ready:"you can explain why disabling Nagle matters and how you'd frame messages over a TCP byte stream."},
+
+ {key:"os", title:"Operating Systems",
+  blurb:"How the machine actually runs your code. For low-latency work you're fighting the scheduler, the cache, and the kernel boundary.",
+  steps:[
+   {n:1,title:"Processes, threads & scheduling",detail:"Address spaces and what threads share, the cost of a context switch, preemptive scheduling, and pinning threads to cores (CPU affinity).",links:[{label:"OSTEP — Processes & Scheduling",url:"https://ostep.org/"}]},
+   {n:2,title:"Concurrency primitives (OS view)",detail:"How locks are actually built: spinlocks vs blocking, futexes (cheap when uncontended), semaphores, and the four Coffman deadlock conditions.",links:[{label:"OSTEP — Locks & Semaphores",url:"https://ostep.org/"}]},
+   {n:3,title:"Virtual memory",detail:"Paging, page faults, the TLB, huge pages, and `mmap`. Why your memory access pattern drives performance more than your code does.",links:[{label:"OSTEP — Paging & TLBs",url:"https://ostep.org/"}]},
+   {n:4,title:"Hardware reality",detail:"The cache hierarchy and 64-byte cache lines, NUMA, and the true cost of a system call — the 'mechanical sympathy' an HFT shop expects.",links:[{label:"OSTEP — full book (free)",url:"https://ostep.org/"}]}
+  ],
+  ready:"you can explain a context switch, a page fault, and why NUMA and cache lines matter for latency."},
+
+ {key:"gotchas", title:"Interview Gotchas",
+  blurb:"Not a syllabus — a checklist of the UB traps and subtle rules interviewers use to separate 'knows C++' from 'knows the rules'.",
+  steps:[
+   {n:1,title:"Object-lifetime traps",detail:"Dangling references, object slicing, temporary lifetime extension, and why a polymorphic base class needs a `virtual` destructor.",links:[{label:"cppreference — Object lifetime",url:"https://en.cppreference.com/w/cpp/language/lifetime"}]},
+   {n:2,title:"Copy/move correctness",detail:"The Rule of Five (and the better Rule of Zero), `std::move` on a `const` silently copying, and what the compiler generates for you.",links:[{label:"cppreference — Rule of three/five/zero",url:"https://en.cppreference.com/w/cpp/language/rule_of_three"}]},
+   {n:3,title:"Undefined behavior",detail:"Signed overflow, iterator invalidation, out-of-bounds, data races — what UB is and why the optimizer is allowed to assume it never happens.",links:[{label:"cppreference — Undefined behavior",url:"https://en.cppreference.com/w/cpp/language/ub"}]}
+  ],
+  ready:"you instinctively flag slicing, a missing virtual destructor, and iterator invalidation in a code review."}
+];
+
+/* ============================== CODING PROBLEMS ============================== */
+const PROBLEMS = [
+ {title:"TCP message framer", tags:["networking","parsing"], diff:"med", file:"framer.hpp",
+  statement:"TCP is a byte stream with no message boundaries — a single `recv()` can return half a message or three at once. Implement a framer that takes arbitrary byte chunks and emits complete messages. Wire format: a 4-byte big-endian length `N`, then `N` payload bytes.",
+  hint:"Keep an internal buffer. After appending a chunk, loop: if at least 4 bytes are buffered, decode the length; if the whole payload is present too, slice out one message and advance the offset; otherwise stop and wait for the next chunk. Then erase what you consumed.",
+  code:`#include <cstdint>\n#include <vector>\n#include <string>\n\n// Reassembles length-prefixed messages from a TCP byte stream.\n// Wire format:  [4-byte big-endian length N][N payload bytes]\nclass MessageFramer {\n    std::vector<uint8_t> buf_;\npublic:\n    // Feed a chunk; append any now-complete messages to out.\n    void feed(const uint8_t* data, size_t len,\n              std::vector<std::string>& out) {\n        buf_.insert(buf_.end(), data, data + len);\n        size_t off = 0;\n        while (buf_.size() - off >= 4) {\n            uint32_t n = (uint32_t(buf_[off])   << 24) |\n                         (uint32_t(buf_[off+1]) << 16) |\n                         (uint32_t(buf_[off+2]) <<  8) |\n                          uint32_t(buf_[off+3]);\n            if (buf_.size() - off - 4 < n) break;   // payload incomplete\n            out.emplace_back(\n                reinterpret_cast<char*>(&buf_[off + 4]), n);\n            off += 4 + n;\n        }\n        buf_.erase(buf_.begin(), buf_.begin() + off);\n    }\n};`,
+  note:"'Frame messages over TCP' is asked constantly because candidates forget TCP doesn't preserve boundaries. The cases that trip people up are a partial header (under 4 bytes) and a partial payload — and remember to read the length in network (big-endian) byte order."},
+
+ {title:"Thread-safe bounded queue", tags:["concurrency","OS"], diff:"med", file:"bounded_queue.hpp",
+  statement:"Implement a fixed-capacity producer/consumer queue. `push` blocks when the queue is full; `pop` blocks when it's empty. It must be correct for many producers and many consumers.",
+  hint:"One mutex, two condition variables (`not_full`, `not_empty`). Always wait with a predicate to absorb spurious wakeups. After you mutate the queue, notify the other CV — and you may unlock before notifying.",
+  code:`#include <queue>\n#include <mutex>\n#include <condition_variable>\n\ntemplate <typename T>\nclass BoundedQueue {\n    std::queue<T> q_;\n    size_t cap_;\n    std::mutex m_;\n    std::condition_variable not_full_, not_empty_;\npublic:\n    explicit BoundedQueue(size_t cap) : cap_(cap) {}\n\n    void push(T item) {\n        std::unique_lock<std::mutex> lk(m_);\n        not_full_.wait(lk, [&]{ return q_.size() < cap_; });\n        q_.push(std::move(item));\n        lk.unlock();\n        not_empty_.notify_one();\n    }\n\n    T pop() {\n        std::unique_lock<std::mutex> lk(m_);\n        not_empty_.wait(lk, [&]{ return !q_.empty(); });\n        T item = std::move(q_.front());\n        q_.pop();\n        lk.unlock();\n        not_full_.notify_one();\n        return item;\n    }\n};`,
+  note:"The classic concurrency interview. Red flags: dropping the predicate (spurious wakeups break it), notifying the wrong CV, or using only one CV. `unique_lock` is mandatory because `condition_variable::wait` must unlock and relock the mutex while it sleeps."},
+
+ {title:"Lock-free SPSC ring buffer", tags:["concurrency","HFT"], diff:"hard", file:"spsc_queue.hpp",
+  statement:"Implement a single-producer / single-consumer queue with no locks: one thread only pushes, one only pops. Use a power-of-two ring buffer and atomics with the minimal correct memory ordering.",
+  hint:"Producer owns `tail`, consumer owns `head`. Publish data with a `release` store to `tail`; read it with an `acquire` load. Each side reads the OTHER's index with `acquire` and its OWN with `relaxed`. Full when `(tail+1)&mask == head`; empty when `head == tail`.",
+  code:`#include <atomic>\n#include <vector>\n#include <cstddef>\n\n// Single-producer, single-consumer wait-free queue.\n// cap must be a power of two.\ntemplate <typename T>\nclass SpscQueue {\n    std::vector<T> buf_;\n    size_t mask_;\n    std::atomic<size_t> head_{0};   // written only by consumer\n    std::atomic<size_t> tail_{0};   // written only by producer\npublic:\n    explicit SpscQueue(size_t cap) : buf_(cap), mask_(cap - 1) {}\n\n    bool push(const T& v) {                       // producer thread\n        size_t t    = tail_.load(std::memory_order_relaxed);\n        size_t next = (t + 1) & mask_;\n        if (next == head_.load(std::memory_order_acquire))\n            return false;                         // full\n        buf_[t] = v;\n        tail_.store(next, std::memory_order_release);\n        return true;\n    }\n\n    bool pop(T& out) {                            // consumer thread\n        size_t h = head_.load(std::memory_order_relaxed);\n        if (h == tail_.load(std::memory_order_acquire))\n            return false;                         // empty\n        out = buf_[h];\n        head_.store((h + 1) & mask_,\n                    std::memory_order_release);\n        return true;\n    }\n};`,
+  note:"An HFT favorite that ties straight back to the memory-model questions. The `release` store on `tail` is what makes the written slot visible to the consumer's `acquire` load — downgrade either to `relaxed` and you get a subtle, CPU-dependent bug. No locks and no syscalls: exactly the hot-path primitive."},
+
+ {title:"Fixed-size pool allocator", tags:["OS","pointers"], diff:"med", file:"pool_allocator.hpp",
+  statement:"Calling `new` on the hot path is too slow and unpredictable. Pre-reserve one arena and hand out fixed-size blocks in O(1), reusing freed ones. Implement `allocate()` and `deallocate(p)`.",
+  hint:"Thread a singly-linked free list THROUGH the free blocks themselves: store the 'next' pointer inside each unused block, so there's zero extra metadata. `allocate` pops the head; `deallocate` pushes onto it. Each block must be at least `sizeof(void*)`.",
+  code:`#include <vector>\n#include <cstddef>\n\n// O(1) allocation of fixed-size blocks from one pre-reserved arena.\nclass PoolAllocator {\n    std::vector<std::byte> arena_;\n    void* free_ = nullptr;     // head of intrusive free list\npublic:\n    PoolAllocator(size_t blockSize, size_t count)\n        : arena_(blockSize * count) {\n        // link every block onto the free list\n        for (size_t i = 0; i < count; ++i) {\n            void* p = &arena_[i * blockSize];\n            *reinterpret_cast<void**>(p) = free_;\n            free_ = p;\n        }\n    }\n\n    void* allocate() {\n        if (!free_) return nullptr;            // pool exhausted\n        void* p = free_;\n        free_ = *reinterpret_cast<void**>(p);  // pop head\n        return p;\n    }\n\n    void deallocate(void* p) {\n        *reinterpret_cast<void**>(p) = free_;  // push head\n        free_ = p;\n    }\n};`,
+  note:"Tests pointers, memory layout, and why custom allocators exist. The move interviewers want to see is the INTRUSIVE free list — reusing the block's own storage for the link pointer gives zero per-block overhead, O(1) alloc/free, and no fragmentation."},
+
+ {title:"Token-bucket rate limiter", tags:["networking","systems"], diff:"easy", file:"token_bucket.hpp",
+  statement:"Limit an action to `rate` events per second while allowing short bursts up to `burst`. Implement `allow()`, returning whether the current event is permitted.",
+  hint:"Track a fractional token count and the last-checked time. On each call add `elapsed * rate` tokens (capped at `burst`), then permit the event iff at least one token is available, decrementing if so. Use a steady (monotonic) clock.",
+  code:`#include <chrono>\n#include <algorithm>\n\n// Permit up to 'burst' events, refilling at 'rate' tokens/second.\nclass TokenBucket {\n    double tokens_, burst_, rate_;\n    std::chrono::steady_clock::time_point last_;\npublic:\n    TokenBucket(double rate, double burst)\n        : tokens_(burst), burst_(burst), rate_(rate),\n          last_(std::chrono::steady_clock::now()) {}\n\n    bool allow(int n = 1) {\n        auto now = std::chrono::steady_clock::now();\n        double elapsed =\n            std::chrono::duration<double>(now - last_).count();\n        last_ = now;\n        tokens_ = std::min(burst_, tokens_ + elapsed * rate_);\n        if (tokens_ >= n) { tokens_ -= n; return true; }\n        return false;\n    }\n};`,
+  note:"Common in networking and systems for throttling. Two things to get right: cap accumulated tokens at the burst size (or a long idle period grants an unlimited burst), and use `steady_clock` — wall-clock time can jump backward on an NTP adjustment and corrupt the limiter."},
+
+ {title:"LRU cache (O(1))", tags:["OS","data structures"], diff:"med", file:"lru_cache.hpp",
+  statement:"Build a cache with fixed capacity supporting `get(key)` and `put(key, value)`, both O(1). When full, evict the least-recently-used entry. (This is the policy behind page replacement and CPU caches.)",
+  hint:"Hash map + doubly linked list. The list holds usage order (front = most recent); the map gives O(1) lookup of a node. On any access, splice that node to the front. On insert past capacity, drop the back node. `std::list::splice` moves a node without invalidating its iterator.",
+  code:`#include <unordered_map>\n#include <list>\n#include <utility>\n\nclass LRUCache {\n    int cap_;\n    std::list<std::pair<int,int>> items_;          // front = newest\n    std::unordered_map<int,\n        std::list<std::pair<int,int>>::iterator> idx_;\npublic:\n    explicit LRUCache(int capacity) : cap_(capacity) {}\n\n    int get(int key) {\n        auto it = idx_.find(key);\n        if (it == idx_.end()) return -1;\n        items_.splice(items_.begin(), items_, it->second);\n        return it->second->second;\n    }\n\n    void put(int key, int value) {\n        auto it = idx_.find(key);\n        if (it != idx_.end()) {\n            it->second->second = value;\n            items_.splice(items_.begin(), items_, it->second);\n            return;\n        }\n        if ((int)items_.size() == cap_) {\n            idx_.erase(items_.back().first);\n            items_.pop_back();\n        }\n        items_.emplace_front(key, value);\n        idx_[key] = items_.begin();\n    }\n};`,
+  note:"The most-asked cache problem, and conceptually it IS OS page replacement. The insight is pairing a map (O(1) find) with a linked list (O(1) reorder and evict). `splice` is the idiomatic move that keeps the stored iterators valid."}
+];
+
+/* ============================== SECTION BUILDERS ============================== */
+function sectionDrills(){
+  const cards=SUITES.map((s,i)=>{
+    const st=STATS.suites[s.key];
+    const badge=(st&&st.attempts)?`<span class="rec">★ best ${st.best}% · ${st.attempts} run${st.attempts>1?"s":""}</span>`:"";
+    return `
+    <button class="card" data-suite="${s.key}">
+      <span class="num">${pad(i+1)}</span>
+      <span class="name">${s.name}</span>
+      <span class="desc">${s.desc}</span>
+      <span class="foot"><span class="topics">${s.topics}</span><span class="count">${countFor(s.key)} q</span></span>
+      ${badge}
+    </button>`;
+  }).join("");
+
+  const mx=STATS.suites["__mixed"];
+  const mxBadge=(mx&&mx.attempts)?`<span class="rec">★ best ${mx.best}% · ${mx.attempts} run${mx.attempts>1?"s":""}</span>`:"";
+
+  let panel="";
+  if(STATS.totalAnswered>0){
+    const life=Math.round(100*STATS.totalCorrect/STATS.totalAnswered);
+    const order=["pointers","templates","concurrency","networking","os","gotchas"];
+    const lab={pointers:"pointers",templates:"templates",concurrency:"concurrency",networking:"networking",os:"operating sys",gotchas:"gotchas"};
+    const bars=order.filter(c=>STATS.cats[c]).map(c=>{
+      const d=STATS.cats[c]; const p=Math.round(100*d.correct/d.answered);
+      const lvl=p>=80?"ok":(p>=55?"mid":"low");
+      return `<div class="mrow"><span class="mlab">${lab[c]}</span><span class="mbar"><span class="mfill ${lvl}" style="width:${p}%"></span></span><span class="mpct">${p}%</span></div>`;
+    }).join("");
+    panel=`
+    <div class="record">
+      <div class="rec-top">
+        <span class="rec-eyebrow">// your record · saved on this device</span>
+        <button class="rec-reset" id="resetStats">reset</button>
+      </div>
+      <div class="rec-life"><b>${STATS.totalCorrect}</b>&nbsp;/&nbsp;${STATS.totalAnswered} solved<span class="dot"></span><b>${life}%</b>&nbsp;lifetime<span class="dot"></span><b>${STATS.runs}</b>&nbsp;run${STATS.runs>1?"s":""}</div>
+      ${bars?`<div class="mastery">${bars}</div>`:""}
+    </div>`;
+  }
+
+  return `
+    ${panel}
+    <div class="sect-label">drill a suite</div>
+    <div class="suites">
+      ${cards}
+      <button class="card wide" data-suite="__mixed">
+        <span class="num">∑</span>
+        <div><div class="name">Mixed run</div><div class="desc">All ${DATA.length} questions, fully shuffled. Mock-loop mode.</div>${mxBadge}</div>
+        <span class="arrow">→</span>
+      </button>
+    </div>
+    <div class="home-foot">Progress is saved in this browser. &nbsp;·&nbsp; <kbd>1</kbd>–<kbd>4</kbd> answer &nbsp; <kbd>N</kbd> / <kbd>→</kbd> next</div>`;
+}
+
+function sectionRoadmap(){
+  const tracks=ROADMAPS.map((r,ri)=>{
+    const steps=r.steps.map(st=>`
+      <div class="step">
+        <div class="step-n">${st.n}</div>
+        <div class="step-body">
+          <div class="step-title">${st.title}</div>
+          <div class="step-detail">${fmtInline(st.detail)}</div>
+          ${st.links&&st.links.length?`<div class="links">${st.links.map(l=>`<a class="link" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`).join("")}</div>`:""}
+        </div>
+      </div>`).join("");
+    return `
+      <details class="track"${ri===0?" open":""}>
+        <summary><span class="tk-title">${r.title}</span><span class="tk-meta">${r.steps.length} steps</span></summary>
+        <div class="tk-inner">
+          <p class="tk-blurb">${fmtInline(r.blurb)}</p>
+          <div class="steps">${steps}</div>
+          <div class="ready"><span class="ready-tag">ready when</span> ${fmtInline(r.ready)}</div>
+          <button class="btn drillbtn" data-suite="${r.key}">drill ${r.title.toLowerCase()} →</button>
+        </div>
+      </details>`;
+  }).join("");
+  return `<div class="sect-label">guided study paths · prerequisites linked</div><div class="tracks">${tracks}</div>`;
+}
+
+function sectionLab(){
+  const probs=PROBLEMS.map((p,i)=>`
+    <div class="prob">
+      <div class="prob-top">
+        <div class="prob-n">${pad(i+1)}</div>
+        <div>
+          <div class="prob-title">${p.title}</div>
+          <div class="prob-tags">${p.tags.map(t=>`<span class="tag">${t}</span>`).join("")}<span class="diff ${p.diff}">${p.diff}</span></div>
+        </div>
+      </div>
+      <div class="prob-stmt">${fmtInline(p.statement)}</div>
+      <details class="reveal"><summary>Hint</summary><div class="reveal-in">${fmtInline(p.hint)}</div></details>
+      <details class="reveal"><summary>Reference solution</summary><div class="reveal-in">
+        <div class="codewrap"><div class="codebar"><span class="dots"><i></i><i></i><i></i></span><span class="label">${p.file}</span></div><pre class="code">${highlight(p.code)}</pre></div>
+        <div class="prob-note">${fmtInline(p.note)}</div>
+      </div></details>
+    </div>`).join("");
+  return `<div class="sect-label">coding lab · write the primitive</div><div class="probs">${probs}</div>`;
+}
+
+/* ============================== STATE ============================== */
+let S = {screen:"home", homeMode:"drills", suiteKey:null, queue:[], idx:0, score:0, log:[], picks:[], answered:false, t0:0};
+
+/* ============================== PERSISTENCE (localStorage) ============================== */
+/* Survives refresh on a real hosted site (e.g. GitHub Pages). In the sandboxed
+   preview, storage may be blocked — the try/catch makes that a silent no-op. */
+const STORE_KEY="hotpath_stats_v1";
+function loadStats(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw)return JSON.parse(raw);}catch(e){}
+  return {suites:{}, cats:{}, totalAnswered:0, totalCorrect:0, runs:0};
+}
+function saveStats(){try{localStorage.setItem(STORE_KEY,JSON.stringify(STATS));}catch(e){}}
+let STATS=loadStats();
+
+function recordRun(){
+  const total=S.queue.length; if(!total)return;
+  const pct=Math.round(100*S.score/total);
+  const s=STATS.suites[S.suiteKey]||{attempts:0,best:0,last:0,answered:0,correct:0};
+  s.attempts++; s.last=pct; s.best=Math.max(s.best,pct); s.answered+=total; s.correct+=S.score;
+  STATS.suites[S.suiteKey]=s;
+  S.queue.forEach((item,i)=>{
+    const c=item.q.cat; const cc=STATS.cats[c]||{answered:0,correct:0};
+    cc.answered++; if(S.log[i])cc.correct++; STATS.cats[c]=cc;
+  });
+  STATS.totalAnswered+=total; STATS.totalCorrect+=S.score; STATS.runs++;
+  saveStats();
+}
+function resetStats(){STATS={suites:{},cats:{},totalAnswered:0,totalCorrect:0,runs:0};saveStats();}
+
+/* ============================== HELPERS ============================== */
+const app = document.getElementById("app");
+const $ = (sel,root=document)=>root.querySelector(sel);
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function countFor(key){return DATA.filter(d=>d.cat===key).length;}
+function pad(n){return String(n).padStart(2,"0");}
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function fmtInline(s){return escapeHtml(s).replace(/`([^`]+)`/g,(m,c)=>"<code>"+c+"</code>");}
+function mmss(ms){const t=Math.floor(ms/1000);return pad(Math.floor(t/60))+":"+pad(t%60);}
+
+/* C++ syntax highlighter */
+const KW=new Set(["return","if","else","for","while","do","switch","case","break","continue","struct","class","template","typename","using","namespace","public","private","protected","const","constexpr","static","auto","new","delete","throw","try","catch","true","false","nullptr","virtual","override","operator","this","sizeof","decltype","mutable","volatile","friend","inline","explicit","noexcept","default","enum","union","static_cast","dynamic_cast","reinterpret_cast","const_cast","alignas","alignof","thread_local"]);
+const TY=new Set(["int","double","float","char","bool","long","short","unsigned","signed","void","size_t","std","string","vector","pair","map","set","atomic","mutex","thread","jthread","future","promise","unique_ptr","shared_ptr","weak_ptr","lock_guard","unique_lock","scoped_lock","condition_variable","T","U","N","Args","Base","Derived","Array","Resource"]);
+
+function highlight(raw){
+  const re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[a-zA-Z_]+)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\w.']*\b)|([A-Za-z_]\w*)|(\s+)|([^\sA-Za-z0-9_])/g;
+  let out="",m;
+  while((m=re.exec(raw))){
+    const[,cm,pp,st,nm,id,ws,op]=m;
+    if(cm!=null)out+='<span class="cm">'+escapeHtml(cm)+"</span>";
+    else if(pp!=null)out+='<span class="pp">'+escapeHtml(pp)+"</span>";
+    else if(st!=null)out+='<span class="st">'+escapeHtml(st)+"</span>";
+    else if(nm!=null)out+='<span class="nm">'+escapeHtml(nm)+"</span>";
+    else if(id!=null){
+      if(KW.has(id))out+='<span class="kw">'+id+"</span>";
+      else if(TY.has(id))out+='<span class="ty">'+id+"</span>";
+      else{const rest=raw.slice(re.lastIndex);out+=/^\s*\(/.test(rest)?'<span class="fn">'+id+"</span>":id;}
+    }
+    else if(ws!=null)out+=ws;
+    else out+='<span class="op">'+escapeHtml(op)+"</span>";
+  }
+  return out;
+}
+
+/* ============================== RENDER: HOME ============================== */
+function renderHome(){
+  S.screen="home";
+  const mode=S.homeMode||"drills";
+  const first=!S._booted; S._booted=true;
+
+  const tabs=[["drills","Drills"],["roadmap","Roadmap"],["lab","Code Lab"]].map(([m,label])=>
+    `<button class="navtab${m===mode?" on":""}" data-mode="${m}">${label}</button>`).join("");
+
+  let section;
+  if(mode==="roadmap") section=sectionRoadmap();
+  else if(mode==="lab") section=sectionLab();
+  else section=sectionDrills();
+
+  app.innerHTML=`
+  <div class="${first?"fade":""}">
+    <div class="eyebrow">// interview drills</div>
+    <h1 class="brand">hot_path<span class="cur">_</span></h1>
+    <p class="lede">C++ rapid-fire for the low-latency / HFT new-grad loop — now with <b>networking, OS, study roadmaps, and a code lab</b>. Predict the output, name the rule, write the primitive.</p>
+    <div class="meta">
+      <span>${DATA.length} drills</span><span class="dot"></span>
+      <span>${SUITES.length} suites</span><span class="dot"></span>
+      <span>${PROBLEMS.length} coding problems</span><span class="dot"></span>
+      <span class="src">learncpp · cppreference · Beej · OSTEP</span>
+    </div>
+    <div class="nav">${tabs}</div>
+    <div class="section fade" id="section">${section}</div>
+  </div>`;
+
+  app.querySelectorAll(".navtab").forEach(b=>b.addEventListener("click",()=>{S.homeMode=b.dataset.mode;renderHome();}));
+  if(mode==="drills"){
+    app.querySelectorAll(".card").forEach(c=>c.addEventListener("click",()=>startSuite(c.dataset.suite)));
+    const rs=document.getElementById("resetStats");
+    if(rs)rs.addEventListener("click",()=>{resetStats();renderHome();});
+  }
+  if(mode==="roadmap") app.querySelectorAll(".drillbtn").forEach(b=>b.addEventListener("click",(e)=>{e.preventDefault();startSuite(b.dataset.suite);}));
+}
+
+/* ============================== START ============================== */
+function startSuite(key){
+  let pool;
+  if(key==="__mixed"){pool=DATA.slice();S.suiteKey="__mixed";}
+  else{pool=DATA.filter(d=>d.cat===key);S.suiteKey=key;}
+  S.queue=shuffle(pool).map(q=>{
+    const opts=shuffle(q.options.map((text,i)=>({text,correct:i===q.answer})));
+    return {q,opts};
+  });
+  S.idx=0;S.score=0;S.log=[];S.picks=[];S.answered=false;S.t0=performance.now();
+  S.screen="quiz";
+  renderQuestion();
+  startTimer();
+}
+
+function suiteName(){
+  if(S.suiteKey==="__mixed")return "mixed";
+  const m={pointers:"pointers",templates:"templates",concurrency:"concurrency",networking:"networking",os:"operating systems",gotchas:"gotchas"};
+  return m[S.suiteKey]||S.suiteKey;
+}
+
+/* ============================== TIMER ============================== */
+let timerId=null;
+function startTimer(){
+  stopTimer();
+  timerId=setInterval(()=>{
+    const el=$("#timer");
+    if(el)el.textContent=mmss(performance.now()-S.t0);
+    else stopTimer();
+  },200);
+}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+
+/* ============================== RENDER: QUESTION ============================== */
+function renderQuestion(){
+  const total=S.queue.length;
+  const cur=S.queue[S.idx];
+  const item=cur.q;
+  const accPct = S.idx>0 ? Math.round(100*S.score/S.idx) : 0;
+
+  const segs = S.queue.map((_,i)=>{
+    let cls="seg";
+    if(i<S.idx){cls+= S.log[i] ? " ok":" bad";}
+    else if(i===S.idx){cls+=" current";}
+    return `<div class="${cls}"></div>`;
+  }).join("");
+
+  const codeBlock = item.code ? `
+    <div class="codewrap">
+      <div class="codebar"><span class="dots"><i></i><i></i><i></i></span><span class="label">predict the result</span></div>
+      <pre class="code">${highlight(item.code)}</pre>
+    </div>` : "";
+
+  const optsHtml = cur.opts.map((o,i)=>`
+    <button class="opt" data-i="${i}">
+      <span class="key">${i+1}</span>
+      <span class="otext">${fmtInline(o.text)}</span>
+    </button>`).join("");
+
+  app.innerHTML=`
+  <div>
+    <div class="topbar">
+      <div class="loc"><b>${suiteName()}</b> · ${pad(S.idx+1)}/${pad(total)}</div>
+      <div class="stats">
+        <span class="acc">${S.score}/${S.idx} <span style="color:var(--text-faint)">· ${accPct}%</span></span>
+        <span class="timer" id="timer">00:00</span>
+      </div>
+    </div>
+    <div class="tape">${segs}</div>
+
+    <div class="fade" id="qcard">
+      <div class="qhead">question ${pad(S.idx+1)}</div>
+      <div class="qtext">${fmtInline(item.q)}</div>
+      ${codeBlock}
+      <div class="opts" id="opts">${optsHtml}</div>
+      <div id="explainSlot"></div>
+      <div class="qfoot">
+        <button class="quit" id="quitBtn">← exit to suites</button>
+        <div id="nextSlot"></div>
+      </div>
+    </div>
+  </div>`;
+
+  S.answered=false;
+  $("#opts").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>choose(parseInt(b.dataset.i,10))));
+  $("#quitBtn").addEventListener("click",()=>{stopTimer();renderHome();});
+}
+
+/* ============================== CHOOSE ============================== */
+function choose(i){
+  if(S.answered)return;
+  S.answered=true;
+  const cur=S.queue[S.idx];
+  const chosen=cur.opts[i];
+  const isCorrect=chosen.correct;
+  if(isCorrect)S.score++;
+  S.log[S.idx]=isCorrect;
+  S.picks[S.idx]=chosen.text;
+
+  const optsEl=$("#opts");
+  optsEl.classList.add("locked");
+  optsEl.querySelectorAll(".opt").forEach((b,bi)=>{
+    const o=cur.opts[bi];
+    if(o.correct){b.classList.add("correct");b.insertAdjacentHTML("beforeend",'<span class="mark">✓ correct</span>');}
+    else if(bi===i){b.classList.add("wrong");b.insertAdjacentHTML("beforeend",'<span class="mark">✗ chosen</span>');}
+    else b.classList.add("dim");
+  });
+
+  $("#explainSlot").innerHTML=`
+    <div class="explain grow">
+      <div class="tag">${isCorrect?"why it's right":"the rule"}</div>
+      <div class="body">${fmtInline(cur.q.explain)}</div>
+    </div>`;
+
+  const last = S.idx===S.queue.length-1;
+  $("#nextSlot").innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="btn-hint">N / →</span>
+      <button class="btn primary" id="nextBtn">${last?"see results":"next →"}</button>
+    </div>`;
+  $("#nextBtn").addEventListener("click",advance);
+
+  // refresh top stats immediately
+  const acc=$(".stats .acc");
+  if(acc)acc.innerHTML=`${S.score}/${S.idx+1} <span style="color:var(--text-faint)">· ${Math.round(100*S.score/(S.idx+1))}%</span>`;
+}
+
+function advance(){
+  if(S.idx<S.queue.length-1){S.idx++;renderQuestion();}
+  else{stopTimer();recordRun();renderResults();}
+}
+
+/* ============================== RENDER: RESULTS ============================== */
+function renderResults(){
+  S.screen="results";
+  const total=S.queue.length;
+  const pct=Math.round(100*S.score/total);
+  const elapsed=performance.now()-S.t0;
+  const avg=(elapsed/1000/total).toFixed(1);
+  const misses=S.log.filter(x=>x===false).length;
+
+  let verdict;
+  if(pct>=90)verdict="Ship it. That's interview-ready recall.";
+  else if(pct>=75)verdict="Solid. Tighten the misses and you're there.";
+  else if(pct>=55)verdict="Getting there — these are exactly the rules to drill.";
+  else if(pct>=35)verdict="Rough pass. Review the misses, then run it again.";
+  else verdict="Back to the docs. Repetition is the whole point — run it again.";
+
+  const segs=S.queue.map((_,i)=>`<div class="seg ${S.log[i]?"ok":"bad"}"></div>`).join("");
+
+  app.innerHTML=`
+  <div class="fade">
+    <div class="res-eyebrow">// run complete · ${suiteName()}</div>
+    <div class="res-acc">${S.score}<span class="pct">/ ${total}</span></div>
+    <div class="res-sub">${pct}% accuracy</div>
+    <div class="tape" style="margin-top:22px;margin-bottom:0">${segs}</div>
+    <div class="verdict">${verdict}</div>
+
+    <div class="res-grid">
+      <div class="stat"><div class="v">${mmss(elapsed)}</div><div class="l">total time</div></div>
+      <div class="stat"><div class="v">${avg}s</div><div class="l">avg / question</div></div>
+      <div class="stat"><div class="v">${misses}</div><div class="l">to review</div></div>
+    </div>
+
+    <div class="res-actions">
+      <button class="btn primary" id="retryBtn">run it again</button>
+      ${misses?`<button class="btn" id="reviewBtn">review ${misses} miss${misses>1?"es":""}</button>`:""}
+      <button class="btn ghost" id="homeBtn">choose another suite</button>
+    </div>
+  </div>`;
+
+  $("#retryBtn").addEventListener("click",()=>startSuite(S.suiteKey));
+  $("#homeBtn").addEventListener("click",renderHome);
+  const rb=$("#reviewBtn");if(rb)rb.addEventListener("click",renderReview);
+}
+
+/* ============================== RENDER: REVIEW ============================== */
+function renderReview(){
+  S.screen="review";
+  const items=S.queue.map((entry,i)=>({entry,i})).filter(o=>S.log[o.i]===false);
+
+  const html=items.map(({entry,i})=>{
+    const item=entry.q;
+    const correct=entry.opts.find(o=>o.correct);
+    const yourPick=S.picks[i];
+    const codeBlock=item.code?`<div class="codewrap" style="margin:10px 0 12px"><div class="codebar"><span class="dots"><i></i><i></i><i></i></span></div><pre class="code">${highlight(item.code)}</pre></div>`:"";
+    return `
+    <div class="rev-item">
+      <div class="rev-q">${fmtInline(item.q)}</div>
+      ${codeBlock}
+      <div class="rev-ans you"><span class="lbl">you →</span><span class="txt">${fmtInline(yourPick)}</span></div>
+      <div class="rev-ans cor"><span class="lbl">right →</span><span class="txt">${fmtInline(correct.text)}</span></div>
+      <div class="rev-exp">${fmtInline(item.explain)}</div>
+    </div>`;
+  }).join("");
+
+  app.innerHTML=`
+  <div class="fade">
+    <div class="topbar"><div class="loc"><b>review</b> · ${items.length} miss${items.length>1?"es":""}</div></div>
+    <div class="sect-label" style="margin-bottom:18px">the ones to nail next time</div>
+    ${html}
+    <div class="res-actions" style="margin-top:8px">
+      <button class="btn primary" id="retry2">run the suite again</button>
+      <button class="btn ghost" id="home2">back to suites</button>
+    </div>
+  </div>`;
+
+  $("#retry2").addEventListener("click",()=>startSuite(S.suiteKey));
+  $("#home2").addEventListener("click",renderHome);
+}
+
+/* ============================== KEYBOARD ============================== */
+document.addEventListener("keydown",(e)=>{
+  if(S.screen==="quiz"){
+    if(!S.answered){
+      const n=parseInt(e.key,10);
+      if(n>=1&&n<=S.queue[S.idx].opts.length){e.preventDefault();choose(n-1);}
+    }else{
+      if(e.key==="n"||e.key==="N"||e.key==="Enter"||e.key==="ArrowRight"){e.preventDefault();advance();}
+    }
+  }else if(S.screen==="results"){
+    if(e.key==="r"||e.key==="R"){e.preventDefault();startSuite(S.suiteKey);}
+  }
+});
+
+/* ============================== GO ============================== */
+renderHome();
+</script>
+</body>
+</html>
